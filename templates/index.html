@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klasifikasi Penyakit Daun Cabai</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: "Poppins", Arial, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            background: radial-gradient(circle at top left, #e8f5e9 0, #f1f8e9 40%, #e3f2fd 75%, #ede7f6 100%);
+            color: #1b5e20;
+        }
+        .hero {
+            padding-top: 40px;
+            padding-bottom: 20px;
+        }
+        .hero-title {
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+        .hero-badge {
+            font-size: 0.8rem;
+        }
+        .glass-card {
+            backdrop-filter: blur(18px);
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 24px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .upload-zone {
+            border-radius: 20px;
+            border: 2px dashed rgba(67, 160, 71, 0.6);
+            background: linear-gradient(135deg, rgba(200, 230, 201, 0.5), rgba(220, 237, 200, 0.4));
+            transition: border-color 0.25s ease, transform 0.15s ease, box-shadow 0.15s ease, background 0.3s ease;
+            cursor: pointer;
+        }
+        .upload-zone:hover {
+            border-color: #2e7d32;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(76, 175, 80, 0.25);
+            background: linear-gradient(135deg, rgba(200, 230, 201, 0.8), rgba(220, 237, 200, 0.7));
+        }
+        .btn-predict {
+            border-radius: 999px;
+            padding-inline: 28px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+        .btn-predict .spinner-border {
+            width: 1rem;
+            height: 1rem;
+        }
+        .image-preview {
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+        }
+        .image-preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .pill-label {
+            border-radius: 999px;
+            padding: 0.35rem 0.9rem;
+            font-size: 0.8rem;
+        }
+        .card-healthy {
+            border-left: 4px solid #2e7d32;
+        }
+        .card-sick {
+            border-left: 4px solid #c62828;
+        }
+        .confidence-bar {
+            height: 10px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: #e8f5e9;
+        }
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #43a047, #66bb6a);
+            transition: width 0.9s ease-out;
+        }
+        .disease-chip {
+            border-radius: 999px;
+            padding: 0.25rem 0.8rem;
+            font-size: 0.78rem;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        .fade-up {
+            opacity: 0;
+            transform: translateY(12px);
+            animation: fadeUp 0.65s ease forwards;
+        }
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        footer {
+            color: rgba(0, 0, 0, 0.55);
+        }
+        @media (max-width: 768px) {
+            .hero {
+                padding-top: 24px;
+            }
+        }
+        .leaf-fab {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            width: 62px;
+            height: 62px;
+            border: none;
+            border-radius: 24px 24px 24px 8px;
+            background: linear-gradient(145deg, #2e7d32, #66bb6a);
+            box-shadow: 0 18px 34px rgba(46, 125, 50, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 1045;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .leaf-fab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 22px 40px rgba(46, 125, 50, 0.45);
+        }
+        .leaf-fab svg {
+            width: 30px;
+            height: 30px;
+        }
+        .section-card {
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 16px 34px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4 py-md-5" id="top">
+        <div class="hero text-center mb-4">
+            <span class="badge rounded-pill bg-success-subtle text-success-emphasis hero-badge px-3 py-2 mb-2">
+                Deteksi cerdas penyakit daun cabai
+            </span>
+            <h1 class="hero-title display-5 mb-2">
+                Analisis Daun Cabai Interaktif
+            </h1>
+            <p class="text-muted mb-0">
+                Unggah foto daun cabai, lihat hasil segmentasi, diagnosis, dan rekomendasi perawatan secara instan.
+            </p>
+        </div>
+
+        <div class="glass-card p-3 p-md-4">
+            <div class="row g-4 align-items-stretch">
+                <div class="col-lg-5">
+                    <form method="POST" enctype="multipart/form-data" id="analyzeForm">
+                        <div class="upload-zone d-flex flex-column align-items-center justify-content-center px-3 py-4 mb-3 text-center" id="dropZone">
+                            <div class="mb-2">
+                                <span class="pill-label bg-white text-success d-inline-flex align-items-center gap-1">
+                                    <span class="rounded-circle bg-success-subtle" style="width:8px;height:8px;"></span>
+                                    Siap menganalisis
+                                </span>
+                            </div>
+                            <h5 class="mb-1">
+                                Seret dan lepas gambar, atau pilih dari perangkat
+                            </h5>
+                            <p class="text-muted mb-3 small">
+                                Format didukung: JPG, PNG. Gunakan foto daun yang jelas dan fokus.
+                            </p>
+                            <input class="form-control" type="file" name="file" id="fileInput" accept="image/*" required>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <button type="submit" class="btn btn-success btn-predict d-flex align-items-center gap-2" id="predictButton">
+                                <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true" id="loadingSpinner"></span>
+                                <span id="buttonText">Prediksi Sekarang</span>
+                            </button>
+                            <div class="text-muted small">
+                                Didukung oleh TensorFlow, OpenCV, dan K-Means clustering
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="mt-4">
+                        <div class="small text-muted mb-2">
+                            Kelas penyakit yang dikenali sistem:
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="disease-chip">
+                                Sehat
+                            </span>
+                            <span class="disease-chip">
+                                Keriting Daun
+                            </span>
+                            <span class="disease-chip">
+                                Bercak Daun
+                            </span>
+                            <span class="disease-chip">
+                                Kutu Putih
+                            </span>
+                            <span class="disease-chip">
+                                Kuning Daun
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="card border-0 shadow-sm fade-up">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <div class="small text-muted">Kinerja Model (Ringkas)</div>
+                                        <div class="fw-semibold">Segmentasi K-Means + CNN</div>
+                                    </div>
+                                    <span class="pill-label bg-white text-success d-inline-flex align-items-center gap-1">
+                                        <span class="rounded-circle bg-success-subtle" style="width:8px;height:8px;"></span>
+                                        Aktif
+                                    </span>
+                                </div>
+                                {% if model_info %}
+                                    <div class="row g-2 mt-2">
+                                        <div class="col-6">
+                                            <div class="small text-muted">Akurasi Validasi</div>
+                                            <div class="fw-semibold">
+                                                {% if model_info.get('val_accuracy') is not none %}
+                                                    {{ (model_info.get('val_accuracy') * 100) | round(2) }}%
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="small text-muted">Akurasi Test</div>
+                                            <div class="fw-semibold">
+                                                {% if model_info.get('test_accuracy') is not none %}
+                                                    {{ (model_info.get('test_accuracy') * 100) | round(2) }}%
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="small text-muted">Terakhir dilatih</div>
+                                            <div class="small">
+                                                {{ model_info.get('trained_at', '-') }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="small text-muted mt-2">
+                                        Metrik model belum tersedia. Jalankan notebook final_model.ipynb untuk membuat final_model_info.json.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm fade-up {% if prediction and is_healthy %}card-healthy{% elif prediction %}card-sick{% endif %}" id="hasil">
+                                <div class="card-body">
+                                    {% if prediction %}
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:32px;height:32px; background-color: {% if is_healthy %}#e8f5e9{% else %}#ffebee{% endif %};">
+                                                    <span class="fs-6">
+                                                        {% if is_healthy %}✔{% else %}!{% endif %}
+                                                    </span>
+                                                </div>
+                                                <div>
+                                                    <div class="small text-muted">
+                                                        Hasil Analisis
+                                                    </div>
+                                                    <div class="fw-semibold">
+                                                        {{ prediction }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span class="pill-label {% if is_healthy %}bg-success-subtle text-success-emphasis{% else %}bg-danger-subtle text-danger-emphasis{% endif %}">
+                                                {% if is_healthy %}
+                                                    Tanaman Sehat
+                                                {% else %}
+                                                    Perlu Perhatian
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                        {% set confidence_value = confidence if confidence is defined and confidence is not none else (prediction.split('(')[1].split('%')[0] | float if '(' in prediction and '%' in prediction else None) %}
+                                        {% if confidence_value is not none %}
+                                        <div class="mb-2">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="small text-muted">
+                                                    Tingkat kepastian model
+                                                </span>
+                                                <span class="small fw-semibold">
+                                                    {{ confidence_value | round(2) }}%
+                                                </span>
+                                            </div>
+                                            <div class="confidence-bar">
+                                                <div class="confidence-fill" id="confidenceFill" style="width: {{ confidence_value | round(2) }}%;"></div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        {% if top_predictions %}
+                                            <div class="mt-3">
+                                                <div class="small text-muted mb-2">Perbandingan skor semua kelas</div>
+                                                <div class="d-grid gap-2">
+                                                    {% for item in top_predictions %}
+                                                        <div>
+                                                            <div class="d-flex justify-content-between small">
+                                                                <span class="text-muted">{{ item.label }}</span>
+                                                                <span class="fw-semibold">{{ item.confidence | round(2) }}%</span>
+                                                            </div>
+                                                            <div class="confidence-bar" style="background:#eef6ee;">
+                                                                <div class="confidence-fill" style="width: {{ item.confidence | round(2) }}%;"></div>
+                                                            </div>
+                                                        </div>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                        <div class="small text-muted mt-2">
+                                            Hasil ini bersifat prediksi berbasis citra. Gunakan sebagai pendamping keputusan, bukan satu-satunya acuan.
+                                        </div>
+                                    {% else %}
+                                        <div class="text-muted text-center py-3">
+                                            Belum ada analisis. Unggah gambar daun cabai untuk melihat hasil diagnosis.
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm fade-up h-100">
+                                <div class="card-body">
+                                    <h6 class="fw-semibold mb-2">
+                                        Gambar Asli
+                                    </h6>
+                                    <div class="small text-muted mb-2">
+                                        Pratinjau daun yang dianalisis.
+                                    </div>
+                                    <div class="image-preview" id="originalPreviewWrapper">
+                                        {% if image_path %}
+                                            <img src="{{ image_path }}" alt="Gambar Asli" id="originalImage">
+                                        {% else %}
+                                            <img src="" alt="Pratinjau Gambar" id="originalImage" class="d-none">
+                                            <div class="d-flex align-items-center justify-content-center py-4 text-muted small" id="originalPlaceholder">
+                                                Belum ada gambar. Pratinjau akan muncul setelah memilih file.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm fade-up h-100" id="segmentasi">
+                                <div class="card-body">
+                                    <h6 class="fw-semibold mb-2">
+                                        Segmentasi Gabungan
+                                    </h6>
+                                    <div class="small text-muted mb-2">
+                                        Visualisasi cluster warna pada daun untuk membantu proses klasifikasi.
+                                    </div>
+                                    <div class="image-preview">
+                                        {% if seg_path %}
+                                            <img src="{{ seg_path }}" alt="Hasil Segmentasi">
+                                        {% else %}
+                                            <div class="d-flex align-items-center justify-content-center py-4 text-muted small">
+                                                Segmentasi akan muncul setelah proses prediksi.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm fade-up">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <div>
+                                            <h6 class="fw-semibold mb-1">Detail Cluster Warna (K-Means)</h6>
+                                            <div class="small text-muted">Pemisahan visual area daun terinfeksi</div>
+                                        </div>
+                                        <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-3">K = 3</span>
+                                    </div>
+                                    {% if cluster_paths %}
+                                        <div class="row g-3">
+                                            {% for c_path in cluster_paths %}
+                                                <div class="col-4">
+                                                    <div class="text-center">
+                                                        <div class="image-preview mb-2">
+                                                            <img src="{{ c_path }}" alt="Cluster {{ loop.index }}">
+                                                        </div>
+                                                        <div class="small text-muted">Cluster {{ loop.index }}</div>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                        <div class="mt-3 p-2 bg-light rounded-3 small text-muted border-start border-4 border-success">
+                                            K-Means memisahkan gambar menjadi 3 bagian: Latar belakang, daun sehat, dan area terinfeksi berdasarkan kemiripan warna.
+                                        </div>
+                                    {% else %}
+                                        <div class="py-4 text-center text-muted small">
+                                            Detail cluster akan muncul di sini setelah proses prediksi.
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if prediction %}
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm fade-up">
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <h6 class="fw-semibold mb-2">
+                                                Deskripsi Kondisi Daun
+                                            </h6>
+                                            <p class="mb-0">
+                                                {{ deskripsi }}
+                                            </p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6 class="fw-semibold mb-2">
+                                                Rekomendasi Tindakan
+                                            </h6>
+                                            <p class="mb-0">
+                                                {{ rekomendasi }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4" id="panduan-petani">
+            <div class="section-card p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                    <div>
+                        <h4 class="mb-1 fw-bold">Panduan Petani Cabai</h4>
+                        <div class="text-muted">Langkah praktis agar diagnosis lebih akurat dan tindakan lebih tepat.</div>
+                    </div>
+                    <span class="pill-label bg-white text-success">Menu Petani</span>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6" id="panduan-foto">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <h6 class="fw-semibold mb-2">Cara Foto yang Benar</h6>
+                                <ul class="small text-muted mb-0">
+                                    <li>Ambil gambar daun tunggal, fokus tajam, cahaya cukup.</li>
+                                    <li>Hindari bayangan tangan dan latar belakang terlalu ramai.</li>
+                                    <li>Jarak sedang (daun terlihat jelas), jangan terlalu jauh.</li>
+                                    <li>Jika perlu, ambil 2–3 sudut foto dan bandingkan hasil.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6" id="pencegahan">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <h6 class="fw-semibold mb-2">Pencegahan Umum</h6>
+                                <ul class="small text-muted mb-0">
+                                    <li>Sanitasi kebun: buang daun sakit berat, jangan ditumpuk dekat lahan.</li>
+                                    <li>Atur jarak tanam dan sirkulasi udara untuk menekan jamur.</li>
+                                    <li>Rotasi pestisida sesuai bahan aktif untuk menghindari resistensi.</li>
+                                    <li>Monitoring rutin: cek bawah daun (kutu) dan bercak awal.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6" id="metode">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <h6 class="fw-semibold mb-2">Metode Skripsi (Singkat)</h6>
+                                <div class="small text-muted">
+                                    Sistem melakukan segmentasi berbasis K-Means (K=3) untuk memisahkan latar, daun sehat, dan area terinfeksi, lalu citra tersegmentasi diklasifikasikan menggunakan CNN.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6" id="kontak">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <h6 class="fw-semibold mb-2">Catatan Lapangan</h6>
+                                <div class="small text-muted">
+                                    Jika gejala tidak sesuai atau kepastian rendah, lakukan pemeriksaan manual: lihat pola bercak, vektor hama (kutu kebul), dan riwayat cuaca/kelembapan.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <footer class="small">
+                Dibuat dengan TensorFlow, OpenCV, Flask, dan cinta terhadap petani cabai.
+            </footer>
+        </div>
+    </div>
+
+    <button class="leaf-fab" type="button" data-bs-toggle="offcanvas" data-bs-target="#leafMenu" aria-controls="leafMenu" aria-label="Menu Petani">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M50.8 11.7c-9.4 1.1-18.3 5.2-24.9 11.8C18.7 30.7 15 40 14.6 49.5c-.1 1.7 1.3 3 3 2.9 9.5-.4 18.8-4.1 25.9-11.3 6.6-6.6 10.7-15.5 11.8-24.9.2-1.8-1.3-3.3-3.1-3.5Z" fill="white" fill-opacity="0.95"/>
+            <path d="M20 46c9.2-9.7 19.4-16.9 28-22" stroke="#1b5e20" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+    </button>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="leafMenu" aria-labelledby="leafMenuLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="leafMenuLabel">Menu Petani Cabai</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div class="d-grid gap-2">
+                <a class="btn btn-outline-success" href="#top" data-bs-dismiss="offcanvas">Beranda</a>
+                <a class="btn btn-outline-success" href="#hasil" data-bs-dismiss="offcanvas">Hasil Analisis</a>
+                <a class="btn btn-outline-success" href="#segmentasi" data-bs-dismiss="offcanvas">Visual Segmentasi</a>
+                <a class="btn btn-outline-success" href="#panduan-foto" data-bs-dismiss="offcanvas">Panduan Foto</a>
+                <a class="btn btn-outline-success" href="#pencegahan" data-bs-dismiss="offcanvas">Pencegahan</a>
+                <a class="btn btn-outline-success" href="#metode" data-bs-dismiss="offcanvas">Metode Skripsi</a>
+                <a class="btn btn-outline-success" href="#kontak" data-bs-dismiss="offcanvas">Catatan Lapangan</a>
+            </div>
+            <div class="small text-muted mt-3">
+                Tip: gunakan menu ini saat di kebun agar cepat pindah bagian.
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const fileInput = document.getElementById("fileInput");
+        const originalImage = document.getElementById("originalImage");
+        const originalPlaceholder = document.getElementById("originalPlaceholder");
+        const originalPreviewWrapper = document.getElementById("originalPreviewWrapper");
+        const analyzeForm = document.getElementById("analyzeForm");
+        const predictButton = document.getElementById("predictButton");
+        const loadingSpinner = document.getElementById("loadingSpinner");
+        const buttonText = document.getElementById("buttonText");
+        const dropZone = document.getElementById("dropZone");
+
+        if (fileInput) {
+            fileInput.addEventListener("change", function () {
+                const file = this.files[0];
+                if (!file) {
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    if (originalImage) {
+                        originalImage.src = e.target.result;
+                        originalImage.classList.remove("d-none");
+                    }
+                    if (originalPlaceholder) {
+                        originalPlaceholder.classList.add("d-none");
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        if (analyzeForm && predictButton && loadingSpinner && buttonText) {
+            analyzeForm.addEventListener("submit", function () {
+                loadingSpinner.classList.remove("d-none");
+                buttonText.textContent = "Menganalisis...";
+                predictButton.disabled = true;
+            });
+        }
+
+        if (dropZone && fileInput) {
+            dropZone.addEventListener("dragover", function (e) {
+                e.preventDefault();
+                dropZone.classList.add("border-success");
+            });
+            dropZone.addEventListener("dragleave", function (e) {
+                e.preventDefault();
+                dropZone.classList.remove("border-success");
+            });
+            dropZone.addEventListener("drop", function (e) {
+                e.preventDefault();
+                dropZone.classList.remove("border-success");
+                const file = e.dataTransfer.files[0];
+                if (file) {
+                    fileInput.files = e.dataTransfer.files;
+                    const event = new Event("change");
+                    fileInput.dispatchEvent(event);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
